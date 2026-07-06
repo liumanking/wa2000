@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#4f46e5">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>英文單字點讀機</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-title">
+    <span class="logo">🔊</span>
+    <div>
+      <h1>英文單字點讀機</h1>
+      <p class="subtitle">國中小～高中核心單字</p>
+    </div>
+  </div>
+  <div class="header-btns">
+    <button id="btnImport" class="icon-btn" title="匯入圖卡">📷</button>
+    <button id="btnSettings" class="icon-btn" title="設定">⚙️</button>
+  </div>
+</header>
+
+<!-- 安裝提示 -->
+<div id="installBanner" class="install-banner hidden">
+  <span>📲 可加入手機主畫面，離線也能用！</span>
+  <button id="btnInstall">安裝</button>
+  <button id="btnInstallClose" class="close-x">✕</button>
+</div>
+
+<!-- 首頁：主題列表 -->
+<main id="homeView" class="view">
+  <div class="stats-bar" id="statsBar"></div>
+  <h2 class="section-title">📚 核心主題</h2>
+  <div id="coreThemeGrid" class="theme-grid"></div>
+  <h2 class="section-title">🖼️ 圖卡主題 <span class="hint-small">（可上傳圖片、匯入單字）</span></h2>
+  <div id="picThemeGrid" class="theme-grid"></div>
+  <h2 class="section-title" id="customTitle">⭐ 我的圖卡主題</h2>
+  <div id="customThemeGrid" class="theme-grid"></div>
+  <div class="home-footer">
+    <button id="btnGuide" class="text-btn">📱 背景播放不中斷 — 小米手機設定教學</button>
+  </div>
+</main>
+
+<!-- 主題內頁 -->
+<main id="themeView" class="view hidden">
+  <div class="theme-head">
+    <button id="btnBack" class="icon-btn">←</button>
+    <h2 id="themeTitle"></h2>
+    <button id="btnThemeDelete" class="icon-btn hidden" title="刪除此主題">🗑️</button>
+  </div>
+  <div id="themeImageWrap" class="theme-image-wrap hidden">
+    <img id="themeImage" alt="主題圖卡">
+  </div>
+  <div id="levelTabs" class="level-tabs"></div>
+  <div class="play-actions">
+    <button id="btnPlayLevel" class="primary-btn">▶ 播放本層級</button>
+    <button id="btnPlayTheme" class="secondary-btn">▶▶ 播放整個主題</button>
+  </div>
+  <div id="wordList" class="word-list"></div>
+</main>
+
+<!-- 匯入圖卡頁 -->
+<main id="importView" class="view hidden">
+  <div class="theme-head">
+    <button id="btnImportBack" class="icon-btn">←</button>
+    <h2>📷 匯入圖卡</h2>
+  </div>
+  <div class="import-body">
+    <p class="hint">上傳圖卡照片，系統會自動辨識圖中的英文單字，並比對內建 2000 字庫自動填入中文；辨識不到的字也可以手動修改或補上。</p>
+    <label class="upload-box" id="uploadBox">
+      <input type="file" id="fileInput" accept="image/*" hidden>
+      <span id="uploadHint">👆 點這裡選擇圖卡照片</span>
+      <img id="importPreview" class="hidden" alt="圖卡預覽">
+    </label>
+    <div id="ocrStatus" class="ocr-status hidden"></div>
+    <button id="btnRunOCR" class="primary-btn hidden">🔍 開始辨識英文單字</button>
+
+    <div id="importEditor">
+      <h3>單字清單（辨識後自動填入，也可手動新增）</h3>
+      <div id="importWordRows"></div>
+      <button id="btnAddRow" class="text-btn">＋ 手動新增一個單字</button>
+      <details class="bulk-box">
+        <summary>📋 或用文字批次貼上（每行一個：英文,中文）</summary>
+        <textarea id="bulkInput" rows="4" placeholder="apple,蘋果&#10;banana,香蕉"></textarea>
+        <button id="btnBulkAdd" class="text-btn">加入上面清單</button>
+      </details>
+      <div class="save-row">
+        <input type="text" id="importThemeName" placeholder="主題名稱（例如：廚房用品）">
+        <button id="btnSaveTheme" class="primary-btn">💾 儲存為新主題</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- 底部播放列 -->
+<div id="playerBar" class="player-bar hidden">
+  <div class="player-word" id="playerWordBox">
+    <div class="player-en" id="playerEn">—</div>
+    <div class="player-zh" id="playerZh">—</div>
+  </div>
+  <div class="player-controls">
+    <span class="player-progress" id="playerProgress"></span>
+    <button id="btnPrev" class="ctrl-btn">⏮</button>
+    <button id="btnPauseResume" class="ctrl-btn big">⏸</button>
+    <button id="btnNext" class="ctrl-btn">⏭</button>
+    <button id="btnStop" class="ctrl-btn">⏹</button>
+  </div>
+</div>
+
+<!-- 設定面板 -->
+<div id="settingsModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><h2>⚙️ 設定</h2><button class="close-x" data-close="settingsModal">✕</button></div>
+    <div class="setting-row">
+      <label>語速 <b id="rateVal"></b></label>
+      <input type="range" id="setRate" min="0.5" max="1.5" step="0.1">
+    </div>
+    <div class="setting-row">
+      <label>英→中 間隔 <b id="gap1Val"></b> 秒</label>
+      <input type="range" id="setGap1" min="0" max="3" step="0.5">
+    </div>
+    <div class="setting-row">
+      <label>單字間隔 <b id="gap2Val"></b> 秒</label>
+      <input type="range" id="setGap2" min="0" max="5" step="0.5">
+    </div>
+    <div class="setting-row toggle-row">
+      <label>🔁 循環播放（播完從頭再來）</label>
+      <input type="checkbox" id="setLoop">
+    </div>
+    <div class="setting-row toggle-row">
+      <label>🀄 也唸中文（關閉＝只唸英文）</label>
+      <input type="checkbox" id="setSpeakZh">
+    </div>
+    <div class="setting-row toggle-row">
+      <label>💡 播放時保持螢幕常亮</label>
+      <input type="checkbox" id="setWakeLock">
+    </div>
+    <p class="hint-small">背景播放靠「無聲音軌＋媒體通知」維持；若鎖屏後仍中斷，請看首頁的小米設定教學。</p>
+  </div>
+</div>
+
+<!-- 小米背景播放教學 -->
+<div id="guideModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><h2>📱 小米手機背景播放設定</h2><button class="close-x" data-close="guideModal">✕</button></div>
+    <ol class="guide-list">
+      <li><b>建議使用 Chrome 或 Edge 瀏覽器</b>開啟本工具（小米內建瀏覽器對背景音訊限制較多）。</li>
+      <li>手機「設定 → 應用程式 → 應用程式管理 → Chrome」：<br>・<b>省電策略 → 無限制</b><br>・<b>自啟動 → 允許</b></li>
+      <li>打開「最近任務」（多工畫面），<b>長按或下拉 Chrome 卡片 → 點鎖頭🔒鎖定</b>，避免被系統清掉。</li>
+      <li>回到本工具，<b>先按「▶ 播放」讓聲音開始</b>，再按電源鍵鎖屏——鎖屏後通知欄會出現媒體控制，可直接暫停／下一個。</li>
+      <li>若仍會中斷，到「設定 → 電池與效能 → 省電模式」<b>關閉省電模式</b>，或在設定裡開啟「播放時保持螢幕常亮」當備援。</li>
+    </ol>
+    <p class="hint-small">原理：播放時本工具會同時播一條無聲音軌並註冊媒體工作階段（Media Session），讓 Android 把它當成音樂 App，鎖屏也不收回音訊權。</p>
+  </div>
+</div>
+
+<audio id="silentAudio" loop playsinline></audio>
+
+<script src="data/themes-a.js"></script>
+<script src="data/themes-b.js"></script>
+<script src="data/themes-c.js"></script>
+<script src="data/themes-d.js"></script>
+<script src="data/themes-pics.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
